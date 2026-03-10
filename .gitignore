@@ -1,0 +1,11 @@
+# Dependências do Node
+node_modules/
+
+# Arquivos de Vídeo e Áudio gerados pelo Agente
+storage/
+
+# Senhas e Variáveis de Ambiente (NUNCA suba isso pro GitHub)
+.env
+
+# Arquivos de Log
+*.log

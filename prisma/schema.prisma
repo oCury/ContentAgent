@@ -1,0 +1,96 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// --- Enums ---
+
+enum TrendStatus {
+  RISING
+  STABLE
+  DECLINING
+  UNKNOWN
+}
+
+enum Platform {
+  YOUTUBE_SHORTS
+  TIKTOK
+  OTHER
+}
+
+enum VideoProjectStatus {
+  MINED
+  SCRIPTED
+  ASSETS_READY
+  RENDERING
+  PUBLISHED
+}
+
+// --- Models ---
+
+model Niche {
+  id             String       @id @default(cuid())
+  name           String       @unique
+  viabilityScore Float        @default(0)
+  trendStatus    TrendStatus  @default(UNKNOWN)
+  lastAnalyzed   DateTime     @default(now())
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  trendSources  TrendSource[]
+  videoProjects VideoProject[]
+
+  @@index([name])
+  @@map("niches")
+}
+
+model TrendSource {
+  id                   String   @id @default(cuid())
+  originalUrl          String   @unique @db.VarChar(2048)
+  viewCount            BigInt
+  publishDate          DateTime
+  platform             Platform @default(YOUTUBE_SHORTS)
+  rawVideoPath         String?
+  likeCount            Int?
+  isFaceless           Boolean?
+  classificationReason String?  @db.Text
+  nicheId              String
+  createdAt            DateTime @default(now())
+
+  niche         Niche          @relation(fields: [nicheId], references: [id], onDelete: Cascade)
+  videoProjects VideoProject[]
+
+  @@index([nicheId])
+  @@index([platform])
+  @@map("trend_sources")
+}
+
+model VideoProject {
+  id               String             @id @default(cuid())
+  title            String
+  script           Json?
+  imagePrompts     Json?
+  imagePaths       Json?
+  status           VideoProjectStatus @default(MINED)
+  compliancePassed Boolean            @default(false)
+  audioPath        String?
+  subtitlePath     String?
+  outputPath       String?
+  nicheId          String
+  trendSourceId    String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  niche       Niche        @relation(fields: [nicheId], references: [id], onDelete: Cascade)
+  trendSource TrendSource? @relation(fields: [trendSourceId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@index([nicheId])
+  @@index([trendSourceId])
+  @@map("video_projects")
+}
